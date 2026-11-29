@@ -124,6 +124,8 @@ Override the path to the `gh` or `git` executable. Useful if they are installed 
 
 ## Troubleshooting
 
+Run `:checkhealth git-trace` to check that `git` and `gh` are found.
+
 ### `gh auth login required`
 
 You need to authenticate the GitHub CLI. Run in your terminal:
