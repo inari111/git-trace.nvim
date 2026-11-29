@@ -32,7 +32,9 @@ end
 ---@param flags? string flags for writefile(), e.g. "b" to omit the final newline
 ---@return string hash
 function M.commit_file(dir, name, lines, flags)
-  vim.fn.writefile(lines, dir .. "/" .. name, flags or "")
+  local path = dir .. "/" .. name
+  vim.fn.mkdir(vim.fs.dirname(path), "p")
+  vim.fn.writefile(lines, path, flags or "")
   M.git(dir, "add", "-A")
   M.git(dir, "commit", "-q", "-m", "update " .. name)
   return M.git(dir, "rev-parse", "HEAD")

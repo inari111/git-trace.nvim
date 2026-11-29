@@ -21,6 +21,18 @@ local function unsaved_contents()
   return vim.bo.eol and text .. eol or text
 end
 
+---Return the current buffer's file path, or nil after warning when the buffer is not a file on disk.
+---git runs in the file's directory, which does not exist for buffers such as oil:// or fugitive://.
+---@return string|nil
+local function current_file()
+  local file = vim.api.nvim_buf_get_name(0)
+  if file == "" or not vim.uv.fs_stat(file) then
+    vim.notify("[git-trace] Current buffer is not a file on disk", vim.log.levels.WARN)
+    return nil
+  end
+  return file
+end
+
 ---@param opts? table
 function M.setup(opts)
   config.apply(opts)
@@ -40,13 +52,11 @@ end
 
 ---Open PR for the current cursor line.
 function M.open_pr()
-  local file = vim.api.nvim_buf_get_name(0)
-  local line = vim.api.nvim_win_get_cursor(0)[1]
-
-  if file == "" then
-    vim.notify("[git-trace] No file in current buffer", vim.log.levels.WARN)
+  local file = current_file()
+  if not file then
     return
   end
+  local line = vim.api.nvim_win_get_cursor(0)[1]
 
   local dir = vim.fn.fnamemodify(file, ":h")
 
@@ -91,13 +101,11 @@ end
 
 ---Copy PR URL for the current cursor line to clipboard.
 function M.copy_pr_url()
-  local file = vim.api.nvim_buf_get_name(0)
-  local line = vim.api.nvim_win_get_cursor(0)[1]
-
-  if file == "" then
-    vim.notify("[git-trace] No file in current buffer", vim.log.levels.WARN)
+  local file = current_file()
+  if not file then
     return
   end
+  local line = vim.api.nvim_win_get_cursor(0)[1]
 
   local dir = vim.fn.fnamemodify(file, ":h")
 
@@ -145,9 +153,8 @@ end
 ---Open current file or visual selection on GitHub.
 ---@param cmd_opts? table command options from nvim_create_user_command
 function M.browse_open(cmd_opts)
-  local file = vim.api.nvim_buf_get_name(0)
-  if file == "" then
-    vim.notify("[git-trace] No file in current buffer", vim.log.levels.WARN)
+  local file = current_file()
+  if not file then
     return
   end
 
