@@ -127,6 +127,19 @@ describe("PR commands", function()
       assert.equals("[git-trace] Copied: " .. PR1.url, notes[1].msg)
     end)
 
+    it("copy_pr_url shows the URL when there is no clipboard", function()
+      local loaded = vim.g.loaded_clipboard_provider
+      -- The clipboard provider sets 1 when it finds no clipboard tool, and has("clipboard") then returns 0.
+      vim.g.loaded_clipboard_provider = 1
+      run("copy_pr_url")
+      vim.g.loaded_clipboard_provider = loaded
+      assert.is_nil(clipboard["+"])
+      assert.same(
+        { msg = "[git-trace] Clipboard not available. PR URL: " .. PR1.url, level = vim.log.levels.WARN },
+        notes[1]
+      )
+    end)
+
     it("copy_pr_url copies the PR picked from several", function()
       found = { PR1, PR2 }
       run("copy_pr_url")

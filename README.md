@@ -154,6 +154,10 @@ The `origin` remote must point to `github.com`. GitHub Enterprise, GitLab, and B
 
 Neovim found no command to open URLs, which happens over SSH or on Linux without `xdg-open`. Open the URL shown in the message yourself, or use `:GitTracePRCopy` to copy PR URLs.
 
+### `Clipboard not available`
+
+Neovim has no clipboard provider, so `:GitTracePRCopy` shows the PR URL in the message instead. See `:h clipboard` to set one up.
+
 ### `gh CLI not found`
 
 Install the GitHub CLI: https://cli.github.com

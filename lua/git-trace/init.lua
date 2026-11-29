@@ -143,6 +143,10 @@ end
 ---Copy PR URL for the current cursor line to clipboard.
 function M.copy_pr_url()
   with_pr_url("Select PR to copy URL:", function(url)
+    if vim.fn.has("clipboard") == 0 then
+      notify("Clipboard not available. PR URL: " .. url, vim.log.levels.WARN)
+      return
+    end
     vim.fn.setreg("+", url)
     notify("Copied: " .. url, vim.log.levels.INFO)
   end)
