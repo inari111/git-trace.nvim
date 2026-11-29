@@ -144,7 +144,7 @@ Try setting `pr_state = "all"` to broaden the search.
 
 ### `No commit found for this line (uncommitted change)`
 
-The current line hasn't been committed yet. Commit your changes first, then retry.
+The current line, or the whole file, hasn't been committed yet. Commit your changes first, then retry.
 
 ### `Unsupported remote: ...`
 

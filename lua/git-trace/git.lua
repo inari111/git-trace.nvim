@@ -39,6 +39,12 @@ function M.blame_line(file, line, contents, callback)
     missing = GIT_NOT_FOUND,
     failed = "git blame failed",
   }, function(stdout, err)
+    -- git refuses to blame a file that is not in HEAD yet, so none of its lines are committed.
+    -- Only the "fatal:" prefix of this message is translated, so the rest is matched.
+    if err and err:find("no such path '.*' in HEAD") then
+      callback(nil, nil)
+      return
+    end
     if err then
       callback(nil, err)
       return

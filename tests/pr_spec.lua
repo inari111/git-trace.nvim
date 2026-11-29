@@ -187,6 +187,18 @@ describe("PR commands", function()
     end)
   end)
 
+  it("reports a line of an untracked file as uncommitted", function()
+    helpers.commit_file(repo, "a.lua", { "one" })
+    vim.fn.writefile({ "new" }, repo .. "/untracked.lua")
+    vim.cmd.edit(repo .. "/untracked.lua")
+    run("open_pr")
+    assert.is_nil(searched)
+    assert.same(
+      { msg = "[git-trace] No commit found for this line (uncommitted change)", level = vim.log.levels.WARN },
+      notes[1]
+    )
+  end)
+
   it("keeps CRLF files attributed to their commit while edited", function()
     local c1 = helpers.commit_file(repo, "dos.txt", { "a\r", "b\r" })
     vim.cmd.edit(repo .. "/dos.txt")
