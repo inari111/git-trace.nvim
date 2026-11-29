@@ -53,6 +53,10 @@ describe("provider.github", function()
       assert.equals("my-org/my-repo.nvim", github.parse_owner_repo("git@github.com:my-org/my-repo.nvim.git"))
     end)
 
+    it("returns only the owner/repo string", function()
+      assert.same({ "user/repo" }, { github.parse_owner_repo("git@github.com:user/repo.git") })
+    end)
+
     it("returns nil for non-GitHub URL", function()
       assert.is_nil(github.parse_owner_repo("git@gitlab.com:user/repo.git"))
     end)

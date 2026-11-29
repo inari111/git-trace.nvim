@@ -55,7 +55,7 @@ function M.parse_owner_repo(remote_url)
   -- SSH: git@github.com:owner/repo.git
   local owner_repo = remote_url:match("github%.com[:/]([%w%.%-_]+/[%w%.%-_]+)")
   if owner_repo then
-    return owner_repo:gsub("%.git$", "")
+    return (owner_repo:gsub("%.git$", ""))
   end
   return nil
 end
