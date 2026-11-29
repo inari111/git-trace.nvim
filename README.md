@@ -148,7 +148,7 @@ The current line hasn't been committed yet. Commit your changes first, then retr
 
 ### `Unsupported remote: ...`
 
-Currently only GitHub remotes are supported. GitLab and Bitbucket are not yet supported.
+The `origin` remote must point to `github.com`. GitHub Enterprise, GitLab, and Bitbucket are not yet supported.
 
 ### `gh CLI not found`
 

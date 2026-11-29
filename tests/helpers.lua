@@ -40,6 +40,16 @@ function M.commit_file(dir, name, lines, flags)
   return M.git(dir, "rev-parse", "HEAD")
 end
 
+---Write a shell script that stands in for an external command.
+---@param lines string[] script body after the shebang
+---@return string path
+function M.fake_executable(lines)
+  local path = vim.fn.tempname()
+  vim.fn.writefile(vim.list_extend({ "#!/bin/sh" }, lines), path)
+  vim.uv.fs_chmod(path, tonumber("755", 8))
+  return path
+end
+
 ---Replace vim.notify with a recorder.
 ---@return {msg: string, level: integer}[] notes
 ---@return fun() restore

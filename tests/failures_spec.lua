@@ -45,10 +45,7 @@ describe("commands that cannot run", function()
   end)
 
   it("reports a default message when git fails without stderr", function()
-    local silent_git = vim.fn.tempname()
-    vim.fn.writefile({ "#!/bin/sh", "exit 1" }, silent_git)
-    vim.uv.fs_chmod(silent_git, tonumber("755", 8))
-    config.values.git_path = silent_git
+    config.values.git_path = helpers.fake_executable({ "exit 1" })
     git_trace.open_pr()
     wait_for_notify()
     assert.equals("[git-trace] git blame failed", notes[1].msg)

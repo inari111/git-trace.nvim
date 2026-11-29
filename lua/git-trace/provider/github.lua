@@ -3,6 +3,9 @@ local system = require("git-trace.system")
 
 local M = {}
 
+-- gh exits with 4 when the command needs authentication (`gh help exit-codes`).
+local GH_AUTH_REQUIRED = 4
+
 ---Parse JSON output from `gh pr list --json number,url`.
 ---@param json_str string
 ---@return table[]|nil list of {number: integer, url: string}
@@ -69,9 +72,9 @@ function M.find_prs(hash, cwd, callback)
     cwd = cwd,
     missing = "gh CLI not found. Install: https://cli.github.com",
     failed = "gh pr list failed",
-  }, function(stdout, err)
+  }, function(stdout, err, code)
     if err then
-      if err:match("auth") or err:match("login") then
+      if code == GH_AUTH_REQUIRED then
         callback(nil, "gh auth login required. Run: gh auth login")
       else
         callback(nil, err)

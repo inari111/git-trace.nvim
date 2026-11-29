@@ -125,6 +125,20 @@ describe("PR commands", function()
     end)
   end)
 
+  for _, command in ipairs({ "open_pr", "copy_pr_url" }) do
+    it(command .. " rejects a remote that is not GitHub", function()
+      helpers.commit_file(repo, "a.lua", { "one" })
+      helpers.git(repo, "remote", "set-url", "origin", "git@gitlab.com:octo/demo.git")
+      vim.cmd.edit(repo .. "/a.lua")
+      run(command)
+      assert.is_nil(searched)
+      assert.same(
+        { msg = "[git-trace] Unsupported remote: git@gitlab.com:octo/demo.git", level = vim.log.levels.ERROR },
+        notes[1]
+      )
+    end)
+  end
+
   describe("with an unsaved line above the cursor", function()
     local c2
 

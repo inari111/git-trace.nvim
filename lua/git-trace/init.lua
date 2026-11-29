@@ -56,6 +56,24 @@ function M.setup(opts)
   end, { force = true, range = true, desc = "Open file/selection on GitHub" })
 end
 
+---Resolve the hosting provider from the origin remote and pass it to `on_provider`.
+---@param dir string directory inside the repository
+---@param on_provider fun(provider: GitTraceProvider, remote_url: string)
+local function with_provider(dir, on_provider)
+  git.remote_url(dir, function(remote_url, err)
+    if err then
+      notify(err, vim.log.levels.ERROR)
+      return
+    end
+    local provider = provider_resolver.resolve(remote_url)
+    if not provider then
+      notify("Unsupported remote: " .. remote_url, vim.log.levels.ERROR)
+      return
+    end
+    on_provider(provider, remote_url)
+  end)
+end
+
 ---Find the PR that introduced the cursor line and pass its URL to `on_url`.
 ---When the line's commit is in several PRs, the user picks one.
 ---@param prompt string prompt for picking among several PRs
@@ -78,30 +96,31 @@ local function with_pr_url(prompt, on_url)
       return
     end
 
-    local github = require("git-trace.provider.github")
-    github.find_prs(hash, dir, function(prs, pr_err)
-      if pr_err then
-        notify(pr_err, vim.log.levels.ERROR)
-        return
-      end
-      if not prs or #prs == 0 then
-        notify("No PR found for commit " .. hash:sub(1, 8), vim.log.levels.INFO)
-        return
-      end
-
-      if #prs == 1 then
-        on_url(prs[1].url)
-        return
-      end
-      vim.ui.select(prs, {
-        prompt = prompt,
-        format_item = function(pr)
-          return ("#%d - %s"):format(pr.number, pr.url)
-        end,
-      }, function(selected)
-        if selected then
-          on_url(selected.url)
+    with_provider(dir, function(provider)
+      provider.find_prs(hash, dir, function(prs, pr_err)
+        if pr_err then
+          notify(pr_err, vim.log.levels.ERROR)
+          return
         end
+        if not prs or #prs == 0 then
+          notify("No PR found for commit " .. hash:sub(1, 8), vim.log.levels.INFO)
+          return
+        end
+
+        if #prs == 1 then
+          on_url(prs[1].url)
+          return
+        end
+        vim.ui.select(prs, {
+          prompt = prompt,
+          format_item = function(pr)
+            return ("#%d - %s"):format(pr.number, pr.url)
+          end,
+        }, function(selected)
+          if selected then
+            on_url(selected.url)
+          end
+        end)
       end)
     end)
   end)
@@ -148,18 +167,7 @@ function M.browse_open(cmd_opts)
 
     local rel_path = file:sub(#root + 2)
 
-    git.remote_url(dir, function(remote_url, remote_err)
-      if remote_err or not remote_url then
-        notify(remote_err or "No remote found", vim.log.levels.ERROR)
-        return
-      end
-
-      local provider = provider_resolver.resolve(remote_url)
-      if not provider then
-        notify("Unsupported remote: " .. remote_url, vim.log.levels.ERROR)
-        return
-      end
-
+    with_provider(dir, function(provider, remote_url)
       git.head_hash(dir, function(hash, hash_err)
         if hash_err or not hash then
           notify(hash_err or "Failed to get HEAD", vim.log.levels.ERROR)

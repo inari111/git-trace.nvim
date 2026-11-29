@@ -1,4 +1,6 @@
+local config = require("git-trace.config")
 local github = require("git-trace.provider.github")
+local helpers = require("tests.helpers")
 
 describe("provider.github", function()
   describe("parse_pr_list", function()
@@ -87,6 +89,35 @@ describe("provider.github", function()
     it("returns nil for non-GitHub remote", function()
       local url = github.build_file_url("git@gitlab.com:user/repo.git", hash, "file.lua", nil, nil)
       assert.is_nil(url)
+    end)
+  end)
+  describe("find_prs", function()
+    after_each(function()
+      config.apply({})
+    end)
+
+    local function find_prs_error()
+      local result
+      github.find_prs("abc1234", vim.uv.cwd(), function(_, err)
+        result = err
+      end)
+      helpers.wait_for(function()
+        return result ~= nil
+      end)
+      return result
+    end
+
+    it("asks to log in when gh exits with its authentication code", function()
+      config.values.gh_path =
+        helpers.fake_executable({ "echo 'To get started with GitHub CLI, please run: gh auth login' >&2", "exit 4" })
+      assert.equals("gh auth login required. Run: gh auth login", find_prs_error())
+    end)
+
+    it("passes other gh errors through even when they mention login", function()
+      local msg = "none of the git remotes configured for this repository point to a known GitHub host. "
+        .. "To tell gh about a new GitHub host, please use `gh auth login`"
+      config.values.gh_path = helpers.fake_executable({ ("echo %s >&2"):format(vim.fn.shellescape(msg)), "exit 1" })
+      assert.equals(msg, find_prs_error())
     end)
   end)
 end)

@@ -10,13 +10,13 @@ local M = {}
 ---vim.system() raises when the command cannot start, so that becomes an error message too.
 ---@param cmd string[]
 ---@param opts GitTraceRunOpts
----@param callback fun(stdout: string|nil, err: string|nil)
+---@param callback fun(stdout: string|nil, err: string|nil, code: integer|nil)
 function M.run(cmd, opts, callback)
   local ok, err = pcall(vim.system, cmd, { text = true, cwd = opts.cwd, stdin = opts.stdin }, function(result)
     vim.schedule(function()
       if result.code ~= 0 then
         local stderr = vim.trim(result.stderr or "")
-        callback(nil, stderr ~= "" and stderr or opts.failed)
+        callback(nil, stderr ~= "" and stderr or opts.failed, result.code)
         return
       end
       callback(result.stdout, nil)
