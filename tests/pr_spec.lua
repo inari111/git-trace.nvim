@@ -187,6 +187,13 @@ describe("PR commands", function()
     end)
   end)
 
+  it("follows a symlinked file into its repository", function()
+    local hash = helpers.commit_file(repo, "a.lua", { "one" })
+    vim.cmd.edit(helpers.link_outside(repo .. "/a.lua"))
+    run("open_pr")
+    assert.equals(hash, searched)
+  end)
+
   it("reports a line of an untracked file as uncommitted", function()
     helpers.commit_file(repo, "a.lua", { "one" })
     vim.fn.writefile({ "new" }, repo .. "/untracked.lua")

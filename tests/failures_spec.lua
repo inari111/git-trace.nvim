@@ -51,6 +51,13 @@ describe("commands that cannot run", function()
     assert.equals("[git-trace] git blame failed", notes[1].msg)
   end)
 
+  it("warns on a buffer without a name", function()
+    vim.cmd.enew()
+    git_trace.open_pr()
+    wait_for_notify()
+    assert.equals("[git-trace] Current buffer is not a file on disk", notes[1].msg)
+  end)
+
   for _, name in ipairs({ "open_pr", "copy_pr_url", "browse_open" }) do
     it(name .. " warns on a buffer that is not a file on disk", function()
       vim.cmd.enew()

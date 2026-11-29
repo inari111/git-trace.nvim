@@ -40,6 +40,17 @@ function M.commit_file(dir, name, lines, flags)
   return M.git(dir, "rev-parse", "HEAD")
 end
 
+---Create a symlink to `target` in a new directory outside any repository.
+---@param target string
+---@return string path of the link
+function M.link_outside(target)
+  local dir = vim.fn.tempname()
+  vim.fn.mkdir(dir, "p")
+  local link = dir .. "/link.lua"
+  assert(vim.uv.fs_symlink(target, link))
+  return link
+end
+
 ---Write a shell script that stands in for an external command.
 ---@param lines string[] script body after the shebang
 ---@return string path

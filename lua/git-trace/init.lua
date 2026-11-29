@@ -27,12 +27,13 @@ local function unsaved_contents()
   return vim.bo.eol and text .. eol or text
 end
 
----Return the current buffer's file path, or nil after warning when the buffer is not a file on disk.
----git runs in the file's directory, which does not exist for buffers such as oil:// or fugitive://.
+---Return the real path of the current buffer's file, or nil after warning when the buffer is not a file on disk.
+---git runs in the file's directory, which does not exist for buffers such as oil:// or fugitive://,
+---and is outside the repository when the file is a symlink into it.
 ---@return string|nil
 local function current_file()
-  local file = vim.api.nvim_buf_get_name(0)
-  if file == "" or not vim.uv.fs_stat(file) then
+  local file = vim.uv.fs_realpath(vim.api.nvim_buf_get_name(0))
+  if not file then
     notify("Current buffer is not a file on disk", vim.log.levels.WARN)
     return nil
   end

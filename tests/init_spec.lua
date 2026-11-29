@@ -44,6 +44,19 @@ describe("browse_open", function()
     assert.equals("https://github.com/octo/demo/blob/" .. hash .. "/src/file.lua#L10-L20", captured_url)
   end)
 
+  it("opens the target of a symlinked file", function()
+    local repo = helpers.make_repo()
+    local hash = helpers.commit_file(repo, "a.lua", { "one" })
+    vim.cmd.edit(helpers.link_outside(repo .. "/a.lua"))
+
+    git_trace.browse_open()
+    helpers.wait_for(function()
+      return captured_url ~= nil or #notes > 0
+    end)
+
+    assert.equals("https://github.com/octo/demo/blob/" .. hash .. "/a.lua#L1", captured_url)
+  end)
+
   it("shows the URL when no browser can be opened", function()
     local repo = helpers.make_repo()
     local hash = helpers.commit_file(repo, "a.lua", { "one" })
