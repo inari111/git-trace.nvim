@@ -98,7 +98,7 @@ require("git-trace").setup({
 })
 ```
 
-All options are optional. The defaults shown above are used when not specified.
+All options are optional. The defaults shown above are used when not specified. The commands are available without calling `setup()`, so call it only to change these options.
 
 ### `pr_state`
 

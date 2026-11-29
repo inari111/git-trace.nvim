@@ -40,21 +40,10 @@ local function current_file()
   return file
 end
 
+---Apply options. The commands are defined in plugin/git-trace.lua, so this is only needed to change the defaults.
 ---@param opts? table
 function M.setup(opts)
   config.apply(opts)
-
-  vim.api.nvim_create_user_command("GitTracePR", function()
-    M.open_pr()
-  end, { force = true, desc = "Open PR for current line in browser" })
-
-  vim.api.nvim_create_user_command("GitTracePRCopy", function()
-    M.copy_pr_url()
-  end, { force = true, desc = "Copy PR URL for current line" })
-
-  vim.api.nvim_create_user_command("GitTraceOpen", function(cmd_opts)
-    M.browse_open(cmd_opts)
-  end, { force = true, range = true, desc = "Open file/selection on GitHub" })
 end
 
 ---Open `url` in the browser, or show it when Neovim has no way to open it (e.g. over SSH).
