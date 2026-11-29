@@ -4,6 +4,12 @@ local provider_resolver = require("git-trace.provider")
 
 local M = {}
 
+---@param msg string
+---@param level integer
+local function notify(msg, level)
+  vim.notify("[git-trace] " .. msg, level)
+end
+
 local LINE_ENDINGS = { unix = "\n", dos = "\r\n", mac = "\r" }
 
 ---Return the current buffer's text when it has unsaved edits, otherwise nil.
@@ -27,7 +33,7 @@ end
 local function current_file()
   local file = vim.api.nvim_buf_get_name(0)
   if file == "" or not vim.uv.fs_stat(file) then
-    vim.notify("[git-trace] Current buffer is not a file on disk", vim.log.levels.WARN)
+    notify("Current buffer is not a file on disk", vim.log.levels.WARN)
     return nil
   end
   return file
@@ -50,103 +56,67 @@ function M.setup(opts)
   end, { force = true, range = true, desc = "Open file/selection on GitHub" })
 end
 
----Open PR for the current cursor line.
-function M.open_pr()
+---Find the PR that introduced the cursor line and pass its URL to `on_url`.
+---When the line's commit is in several PRs, the user picks one.
+---@param prompt string prompt for picking among several PRs
+---@param on_url fun(url: string)
+local function with_pr_url(prompt, on_url)
   local file = current_file()
   if not file then
     return
   end
   local line = vim.api.nvim_win_get_cursor(0)[1]
-
   local dir = vim.fn.fnamemodify(file, ":h")
 
   git.blame_line(file, line, unsaved_contents(), function(hash, err)
     if err then
-      vim.notify("[git-trace] " .. err, vim.log.levels.ERROR)
+      notify(err, vim.log.levels.ERROR)
       return
     end
     if not hash then
-      vim.notify("[git-trace] No commit found for this line (uncommitted change)", vim.log.levels.WARN)
+      notify("No commit found for this line (uncommitted change)", vim.log.levels.WARN)
       return
     end
 
     local github = require("git-trace.provider.github")
     github.find_prs(hash, dir, function(prs, pr_err)
       if pr_err then
-        vim.notify("[git-trace] " .. pr_err, vim.log.levels.ERROR)
+        notify(pr_err, vim.log.levels.ERROR)
         return
       end
       if not prs or #prs == 0 then
-        vim.notify("[git-trace] No PR found for commit " .. hash:sub(1, 8), vim.log.levels.INFO)
+        notify("No PR found for commit " .. hash:sub(1, 8), vim.log.levels.INFO)
         return
       end
 
       if #prs == 1 then
-        vim.ui.open(prs[1].url)
-      else
-        vim.ui.select(prs, {
-          prompt = "Select PR to open:",
-          format_item = function(pr)
-            return ("#%d - %s"):format(pr.number, pr.url)
-          end,
-        }, function(selected)
-          if selected then
-            vim.ui.open(selected.url)
-          end
-        end)
+        on_url(prs[1].url)
+        return
       end
+      vim.ui.select(prs, {
+        prompt = prompt,
+        format_item = function(pr)
+          return ("#%d - %s"):format(pr.number, pr.url)
+        end,
+      }, function(selected)
+        if selected then
+          on_url(selected.url)
+        end
+      end)
     end)
   end)
 end
 
+---Open PR for the current cursor line.
+function M.open_pr()
+  with_pr_url("Select PR to open:", vim.ui.open)
+end
+
 ---Copy PR URL for the current cursor line to clipboard.
 function M.copy_pr_url()
-  local file = current_file()
-  if not file then
-    return
-  end
-  local line = vim.api.nvim_win_get_cursor(0)[1]
-
-  local dir = vim.fn.fnamemodify(file, ":h")
-
-  git.blame_line(file, line, unsaved_contents(), function(hash, err)
-    if err then
-      vim.notify("[git-trace] " .. err, vim.log.levels.ERROR)
-      return
-    end
-    if not hash then
-      vim.notify("[git-trace] No commit found for this line (uncommitted change)", vim.log.levels.WARN)
-      return
-    end
-
-    local github = require("git-trace.provider.github")
-    github.find_prs(hash, dir, function(prs, pr_err)
-      if pr_err then
-        vim.notify("[git-trace] " .. pr_err, vim.log.levels.ERROR)
-        return
-      end
-      if not prs or #prs == 0 then
-        vim.notify("[git-trace] No PR found for commit " .. hash:sub(1, 8), vim.log.levels.INFO)
-        return
-      end
-
-      if #prs == 1 then
-        vim.fn.setreg("+", prs[1].url)
-        vim.notify("[git-trace] Copied: " .. prs[1].url, vim.log.levels.INFO)
-      else
-        vim.ui.select(prs, {
-          prompt = "Select PR to copy URL:",
-          format_item = function(pr)
-            return ("#%d - %s"):format(pr.number, pr.url)
-          end,
-        }, function(selected)
-          if selected then
-            vim.fn.setreg("+", selected.url)
-            vim.notify("[git-trace] Copied: " .. selected.url, vim.log.levels.INFO)
-          end
-        end)
-      end
-    end)
+  with_pr_url("Select PR to copy URL:", function(url)
+    vim.fn.setreg("+", url)
+    notify("Copied: " .. url, vim.log.levels.INFO)
   end)
 end
 
@@ -172,7 +142,7 @@ function M.browse_open(cmd_opts)
 
   git.repo_root(dir, function(root, root_err)
     if root_err or not root then
-      vim.notify("[git-trace] " .. (root_err or "Not a git repository"), vim.log.levels.ERROR)
+      notify(root_err or "Not a git repository", vim.log.levels.ERROR)
       return
     end
 
@@ -180,25 +150,25 @@ function M.browse_open(cmd_opts)
 
     git.remote_url(dir, function(remote_url, remote_err)
       if remote_err or not remote_url then
-        vim.notify("[git-trace] " .. (remote_err or "No remote found"), vim.log.levels.ERROR)
+        notify(remote_err or "No remote found", vim.log.levels.ERROR)
         return
       end
 
       local provider = provider_resolver.resolve(remote_url)
       if not provider then
-        vim.notify("[git-trace] Unsupported remote: " .. remote_url, vim.log.levels.ERROR)
+        notify("Unsupported remote: " .. remote_url, vim.log.levels.ERROR)
         return
       end
 
       git.head_hash(dir, function(hash, hash_err)
         if hash_err or not hash then
-          vim.notify("[git-trace] " .. (hash_err or "Failed to get HEAD"), vim.log.levels.ERROR)
+          notify(hash_err or "Failed to get HEAD", vim.log.levels.ERROR)
           return
         end
 
         local url = provider.build_file_url(remote_url, hash, rel_path, start_line, end_line)
         if not url then
-          vim.notify("[git-trace] Failed to build URL", vim.log.levels.ERROR)
+          notify("Failed to build URL", vim.log.levels.ERROR)
           return
         end
 
