@@ -86,6 +86,11 @@ describe("provider.github", function()
       assert.equals("https://github.com/user/repo/blob/abc1234/src/main.lua#L10-L20", url)
     end)
 
+    it("percent-encodes characters that would break the URL path", function()
+      local url = github.build_file_url(remote, hash, "docs/a#b 100%.lua", 10, nil)
+      assert.equals("https://github.com/user/repo/blob/abc1234/docs/a%23b%20100%25.lua#L10", url)
+    end)
+
     it("returns nil for non-GitHub remote", function()
       local url = github.build_file_url("git@gitlab.com:user/repo.git", hash, "file.lua", nil, nil)
       assert.is_nil(url)

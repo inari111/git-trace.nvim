@@ -33,7 +33,7 @@ function M.build_file_url(remote_url, hash, rel_path, start_line, end_line)
     return nil
   end
 
-  local url = ("https://github.com/%s/blob/%s/%s"):format(owner_repo, hash, rel_path)
+  local url = ("https://github.com/%s/blob/%s/%s"):format(owner_repo, hash, vim.uri_encode(rel_path))
 
   if start_line then
     url = url .. "#L" .. start_line
