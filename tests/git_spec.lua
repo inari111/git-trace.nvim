@@ -27,7 +27,7 @@ describe("git", function()
 
     it("passes cwd derived from file path to vim.system", function()
       local done = false
-      git.blame_line("/some/dir/file.lua", 1, function()
+      git.blame_line("/some/dir/file.lua", 1, nil, function()
         done = true
       end)
 

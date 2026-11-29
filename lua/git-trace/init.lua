@@ -4,6 +4,23 @@ local provider_resolver = require("git-trace.provider")
 
 local M = {}
 
+local LINE_ENDINGS = { unix = "\n", dos = "\r\n", mac = "\r" }
+
+---Return the current buffer's text when it has unsaved edits, otherwise nil.
+---Blaming the file on disk would misattribute lines that the edits have shifted.
+---The text is joined the way Neovim writes it ('fileformat', 'eol'), because git
+---treats every line of a CRLF file, or the last line of a file without a final
+---newline, as changed when the line endings differ.
+---@return string|nil
+local function unsaved_contents()
+  if not vim.bo.modified then
+    return nil
+  end
+  local eol = LINE_ENDINGS[vim.bo.fileformat]
+  local text = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), eol)
+  return vim.bo.eol and text .. eol or text
+end
+
 ---@param opts? table
 function M.setup(opts)
   config.apply(opts)
@@ -33,7 +50,7 @@ function M.open_pr()
 
   local dir = vim.fn.fnamemodify(file, ":h")
 
-  git.blame_line(file, line, function(hash, err)
+  git.blame_line(file, line, unsaved_contents(), function(hash, err)
     if err then
       vim.notify("[git-trace] " .. err, vim.log.levels.ERROR)
       return
@@ -84,7 +101,7 @@ function M.copy_pr_url()
 
   local dir = vim.fn.fnamemodify(file, ":h")
 
-  git.blame_line(file, line, function(hash, err)
+  git.blame_line(file, line, unsaved_contents(), function(hash, err)
     if err then
       vim.notify("[git-trace] " .. err, vim.log.levels.ERROR)
       return
