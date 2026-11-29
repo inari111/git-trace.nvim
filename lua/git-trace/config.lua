@@ -34,17 +34,11 @@ function M.validate()
   end
 
   if vim.fn.executable(c.gh_path) == 0 then
-    vim.notify(
-      "[git-trace] gh CLI not found. Install: https://cli.github.com",
-      vim.log.levels.WARN
-    )
+    vim.notify("[git-trace] gh CLI not found. Install: https://cli.github.com", vim.log.levels.WARN)
   end
 
   if vim.fn.executable(c.git_path) == 0 then
-    vim.notify(
-      "[git-trace] git not found. Please install git.",
-      vim.log.levels.WARN
-    )
+    vim.notify("[git-trace] git not found. Please install git.", vim.log.levels.WARN)
   end
 end
 

@@ -27,7 +27,8 @@ describe("provider.github", function()
     end)
 
     it("parses multiple PRs", function()
-      local json = '[{"number":1,"url":"https://github.com/u/r/pull/1"},{"number":2,"url":"https://github.com/u/r/pull/2"}]'
+      local json =
+        '[{"number":1,"url":"https://github.com/u/r/pull/1"},{"number":2,"url":"https://github.com/u/r/pull/2"}]'
       local prs = github.parse_pr_list(json)
       assert.equals(2, #prs)
     end)

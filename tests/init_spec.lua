@@ -28,12 +28,24 @@ describe("browse_open", function()
     orig_ui_open = vim.ui.open
     captured_url = nil
 
-    vim.api.nvim_buf_get_name = function() return "/repo/src/file.lua" end
-    vim.schedule = function(fn) fn() end
-    git_mod.repo_root = function(_, cb) cb("/repo", nil) end
-    git_mod.remote_url = function(_, cb) cb("git@github.com:user/repo.git", nil) end
-    git_mod.head_hash = function(_, cb) cb("abc123", nil) end
-    vim.ui.open = function(url) captured_url = url end
+    vim.api.nvim_buf_get_name = function()
+      return "/repo/src/file.lua"
+    end
+    vim.schedule = function(fn)
+      fn()
+    end
+    git_mod.repo_root = function(_, cb)
+      cb("/repo", nil)
+    end
+    git_mod.remote_url = function(_, cb)
+      cb("git@github.com:user/repo.git", nil)
+    end
+    git_mod.head_hash = function(_, cb)
+      cb("abc123", nil)
+    end
+    vim.ui.open = function(url)
+      captured_url = url
+    end
   end)
 
   after_each(function()
