@@ -150,6 +150,10 @@ The current line hasn't been committed yet. Commit your changes first, then retr
 
 The `origin` remote must point to `github.com`. GitHub Enterprise, GitLab, and Bitbucket are not yet supported.
 
+### `Could not open the browser`
+
+Neovim found no command to open URLs, which happens over SSH or on Linux without `xdg-open`. Open the URL shown in the message yourself, or use `:GitTracePRCopy` to copy PR URLs.
+
 ### `gh CLI not found`
 
 Install the GitHub CLI: https://cli.github.com

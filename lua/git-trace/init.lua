@@ -56,6 +56,15 @@ function M.setup(opts)
   end, { force = true, range = true, desc = "Open file/selection on GitHub" })
 end
 
+---Open `url` in the browser, or show it when Neovim has no way to open it (e.g. over SSH).
+---@param url string
+local function open_url(url)
+  local _, err = vim.ui.open(url)
+  if err then
+    notify(("Could not open the browser (%s): %s"):format(err, url), vim.log.levels.ERROR)
+  end
+end
+
 ---Resolve the hosting provider from the origin remote and pass it to `on_provider`.
 ---@param dir string directory inside the repository
 ---@param on_provider fun(provider: GitTraceProvider, remote_url: string)
@@ -128,7 +137,7 @@ end
 
 ---Open PR for the current cursor line.
 function M.open_pr()
-  with_pr_url("Select PR to open:", vim.ui.open)
+  with_pr_url("Select PR to open:", open_url)
 end
 
 ---Copy PR URL for the current cursor line to clipboard.
@@ -180,7 +189,7 @@ function M.browse_open(cmd_opts)
           return
         end
 
-        vim.ui.open(url)
+        open_url(url)
       end)
     end)
   end)

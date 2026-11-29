@@ -100,6 +100,17 @@ describe("PR commands", function()
       assert.equals(PR2.url, opened)
     end)
 
+    it("open_pr shows the URL when no browser can be opened", function()
+      vim.ui.open = function()
+        return nil, "vim.ui.open: no handler found (tried: xdg-open)"
+      end
+      run("open_pr")
+      assert.same({
+        msg = "[git-trace] Could not open the browser (vim.ui.open: no handler found (tried: xdg-open)): " .. PR1.url,
+        level = vim.log.levels.ERROR,
+      }, notes[1])
+    end)
+
     it("open_pr reports a commit without a PR", function()
       found = {}
       run("open_pr")
