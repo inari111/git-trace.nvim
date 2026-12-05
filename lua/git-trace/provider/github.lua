@@ -1,6 +1,10 @@
 local config = require("git-trace.config")
+local system = require("git-trace.system")
 
 local M = {}
+
+-- gh exits with 4 when the command needs authentication (`gh help exit-codes`).
+local GH_AUTH_REQUIRED = 4
 
 ---Parse JSON output from `gh pr list --json number,url`.
 ---@param json_str string
@@ -29,7 +33,7 @@ function M.build_file_url(remote_url, hash, rel_path, start_line, end_line)
     return nil
   end
 
-  local url = ("https://github.com/%s/blob/%s/%s"):format(owner_repo, hash, rel_path)
+  local url = ("https://github.com/%s/blob/%s/%s"):format(owner_repo, hash, vim.uri_encode(rel_path))
 
   if start_line then
     url = url .. "#L" .. start_line
@@ -51,7 +55,7 @@ function M.parse_owner_repo(remote_url)
   -- SSH: git@github.com:owner/repo.git
   local owner_repo = remote_url:match("github%.com[:/]([%w%.%-_]+/[%w%.%-_]+)")
   if owner_repo then
-    return owner_repo:gsub("%.git$", "")
+    return (owner_repo:gsub("%.git$", ""))
   end
   return nil
 end
@@ -64,25 +68,21 @@ function M.find_prs(hash, cwd, callback)
   local gh = config.values.gh_path
   local state = config.values.pr_state
 
-  vim.system(
-    { gh, "pr", "list", "--search", hash, "--state", state, "--json", "number,url", "--limit", "10" },
-    { text = true, cwd = cwd },
-    function(result)
-      vim.schedule(function()
-        if result.code ~= 0 then
-          local stderr = result.stderr or ""
-          if stderr:match("auth") or stderr:match("login") then
-            callback(nil, "gh auth login required. Run: gh auth login")
-          else
-            callback(nil, stderr)
-          end
-          return
-        end
-        local prs = M.parse_pr_list(result.stdout)
-        callback(prs, nil)
-      end)
+  system.run({ gh, "pr", "list", "--search", hash, "--state", state, "--json", "number,url", "--limit", "10" }, {
+    cwd = cwd,
+    missing = "gh CLI not found. Install: https://cli.github.com",
+    failed = "gh pr list failed",
+  }, function(stdout, err, code)
+    if err then
+      if code == GH_AUTH_REQUIRED then
+        callback(nil, "gh auth login required. Run: gh auth login")
+      else
+        callback(nil, err)
+      end
+      return
     end
-  )
+    callback(M.parse_pr_list(stdout), nil)
+  end)
 end
 
 return M

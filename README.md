@@ -98,7 +98,7 @@ require("git-trace").setup({
 })
 ```
 
-All options are optional. The defaults shown above are used when not specified.
+All options are optional. The defaults shown above are used when not specified. The commands are available without calling `setup()`, so call it only to change these options.
 
 ### `pr_state`
 
@@ -124,6 +124,8 @@ Override the path to the `gh` or `git` executable. Useful if they are installed 
 
 ## Troubleshooting
 
+Run `:checkhealth git-trace` to check that `git` and `gh` are found.
+
 ### `gh auth login required`
 
 You need to authenticate the GitHub CLI. Run in your terminal:
@@ -144,11 +146,19 @@ Try setting `pr_state = "all"` to broaden the search.
 
 ### `No commit found for this line (uncommitted change)`
 
-The current line hasn't been committed yet. Commit your changes first, then retry.
+The current line, or the whole file, hasn't been committed yet. Commit your changes first, then retry.
 
 ### `Unsupported remote: ...`
 
-Currently only GitHub remotes are supported. GitLab and Bitbucket are not yet supported.
+The `origin` remote must point to `github.com`. GitHub Enterprise, GitLab, and Bitbucket are not yet supported.
+
+### `Could not open the browser`
+
+Neovim found no command to open URLs, which happens over SSH or on Linux without `xdg-open`. Open the URL shown in the message yourself, or use `:GitTracePRCopy` to copy PR URLs.
+
+### `Clipboard not available`
+
+Neovim has no clipboard provider, so `:GitTracePRCopy` shows the PR URL in the message instead. See `:h clipboard` to set one up.
 
 ### `gh CLI not found`
 
