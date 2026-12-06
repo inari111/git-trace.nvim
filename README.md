@@ -14,6 +14,7 @@ When reviewing code, you often want to know *why* a line was changed. `git blame
 - **Multiple PR selection** — When a commit appears in multiple PRs, a selection dialog lets you choose
 - **Open files on GitHub** — Open the current file or visual selection on GitHub with a permalink (pinned to HEAD commit)
 - **Copy PR URL** — Copy the PR URL to clipboard instead of opening it
+- **Review PRs in Neovim** — Browse changed files, preview diffs, and open the PR's files in a separate Git worktree
 
 ## Requirements
 
@@ -28,7 +29,7 @@ When reviewing code, you often want to know *why* a line was changed. `git blame
 ```lua
 {
   "inari111/git-trace.nvim",
-  cmd = { "GitTracePR", "GitTracePRCopy", "GitTraceOpen" },
+  cmd = { "GitTracePR", "GitTracePRCopy", "GitTraceOpen", "GitTraceReview" },
   keys = {
     { "<leader>gp", "<cmd>GitTracePR<cr>", desc = "Open PR for current line" },
     { "<leader>gy", "<cmd>GitTracePRCopy<cr>", desc = "Copy PR URL for current line" },
@@ -88,6 +89,26 @@ In **Visual mode**, select a range of lines, then run:
 
 This opens a GitHub permalink with the exact line range highlighted (e.g., `#L10-L20`).
 
+### Review a pull request
+
+Run `:GitTraceReview` to pick from up to 100 open pull requests for the current repository's GitHub `origin`. Use `:GitTraceReview merged` for merged PRs or `:GitTraceReview all` for all states. The review tab shows changed files on the left and the PR description on the right.
+
+| Key | Action |
+|-----|--------|
+| `<CR>` | Open the selected file at the PR head. For deleted files, show the patch. |
+| `p` | Preview the selected file's unified diff. |
+| `d` | Show the PR description. |
+| `v` | Toggle Viewed for the selected file. |
+| `q` | Close the review tab. |
+| `<C-j>` / `]c` | Jump to the next change within an opened PR file. |
+| `<C-k>` / `[c` | Jump to the previous change within an opened PR file. |
+
+Review requires GitHub CLI 2.48.0 or later for paginated API responses. GitHub returns at most 3,000 changed files, and some entries, such as binary files, have no text patch. [GitHub CLI release notes](https://github.com/cli/cli/releases/tag/v2.48.0) · [GitHub API limits](https://docs.github.com/en/rest/pulls/pulls#list-pull-requests-files)
+
+Opening a file fetches the PR head from `origin` into a detached worktree under `stdpath("cache")/git-trace`. The review tab uses that worktree as its working directory. LSP navigation works when your language server attaches to the file and resolves its project root inside the worktree. The plugin removes clean review worktrees on close or exit and reports the path when it preserves a worktree with edits or untracked files.
+
+Viewed is stored locally under `stdpath("state")/git-trace/review` and restored when you reopen the same PR. A changed file version resets its Viewed status. PR comments, approvals, and review submission are handled on GitHub.
+
 ## Configuration
 
 ```lua
@@ -121,6 +142,7 @@ Override the path to the `gh` or `git` executable. Useful if they are installed 
 | `:GitTracePR` | Open the PR for the current line in browser | Normal |
 | `:GitTracePRCopy` | Copy the PR URL for the current line to clipboard | Normal |
 | `:GitTraceOpen` | Open current file or visual selection on GitHub | Normal, Visual |
+| `:GitTraceReview [open\|merged\|all]` | Review a GitHub PR in Neovim | Normal |
 
 ## Troubleshooting
 

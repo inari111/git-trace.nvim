@@ -19,3 +19,15 @@ end, { desc = "Copy PR URL for current line" })
 vim.api.nvim_create_user_command("GitTraceOpen", function(cmd_opts)
   require("git-trace").browse_open(cmd_opts)
 end, { range = true, desc = "Open file/selection on GitHub" })
+
+vim.api.nvim_create_user_command("GitTraceReview", function(opts)
+  require("git-trace.review").start(opts.args)
+end, {
+  nargs = "?",
+  complete = function(lead)
+    return vim.tbl_filter(function(state)
+      return vim.startswith(state, lead)
+    end, { "open", "merged", "all" })
+  end,
+  desc = "Review GitHub pull requests in Neovim",
+})

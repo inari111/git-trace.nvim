@@ -85,4 +85,84 @@ function M.find_prs(hash, cwd, callback)
   end)
 end
 
+local function review_json(args, cwd, label, callback)
+  system.run(vim.list_extend({ config.values.gh_path }, args), {
+    cwd = cwd,
+    missing = "gh CLI not found. Install: https://cli.github.com",
+    failed = label .. " failed",
+  }, function(stdout, err, code)
+    if err then
+      callback(nil, code == GH_AUTH_REQUIRED and "gh auth login required. Run: gh auth login" or err)
+      return
+    end
+    local result = M.parse_pr_list(stdout)
+    callback(result, not result and ("Invalid JSON from " .. label) or nil)
+  end)
+end
+
+function M.list_review_prs(repo, cwd, state, callback)
+  review_json({
+    "pr", "list", "--repo", "github.com/" .. repo, "--state", state,
+    "--limit", "100", "--json", "number,title,state,isDraft",
+  }, cwd, "gh pr list", callback)
+end
+
+local function review_details(repo, cwd, number, callback)
+  review_json({
+    "pr", "view", tostring(number), "--repo", "github.com/" .. repo,
+    "--json", "number,title,body,headRefOid,baseRefOid,changedFiles",
+  }, cwd, "gh pr view", callback)
+end
+
+function M.load_review(repo, cwd, number, callback)
+  review_details(repo, cwd, number, function(pr, err)
+    if err then
+      callback(nil, err)
+      return
+    end
+    if pr.number ~= number or type(pr.title) ~= "string" then
+      callback(nil, "Invalid PR details")
+      return
+    end
+    if type(pr.headRefOid) ~= "string" or not pr.headRefOid:match("^%x+$") or type(pr.baseRefOid) ~= "string" then
+      callback(nil, "Missing PR revision information")
+      return
+    end
+    review_json({
+      "api", "--hostname", "github.com", "--paginate", "--slurp",
+      ("repos/%s/pulls/%d/files?per_page=100"):format(repo, number),
+    }, cwd, "gh api (PR files)", function(pages, files_err)
+      if files_err then
+        callback(nil, files_err)
+        return
+      end
+      if not vim.islist(pages) then
+        callback(nil, "Invalid PR file list")
+        return
+      end
+      local files = {}
+      for _, page in ipairs(pages) do
+        if not vim.islist(page) then
+          callback(nil, "Invalid PR file list")
+          return
+        end
+        vim.list_extend(files, page)
+      end
+      review_details(repo, cwd, number, function(current, current_err)
+        if current_err then
+          callback(nil, current_err)
+          return
+        end
+        if current.headRefOid ~= pr.headRefOid or current.baseRefOid ~= pr.baseRefOid then
+          callback(nil, "PR changed while loading. Run :GitTraceReview again.")
+          return
+        end
+        pr.files = files
+        pr.partial = type(pr.changedFiles) == "number" and #files < pr.changedFiles
+        callback(pr)
+      end)
+    end)
+  end)
+end
+
 return M
