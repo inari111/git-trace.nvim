@@ -11,8 +11,9 @@ local M = {}
 ---@param cmd string[]
 ---@param opts GitTraceRunOpts
 ---@param callback fun(stdout: string|nil, err: string|nil, code: integer|nil)
+---@return vim.SystemObj|nil
 function M.run(cmd, opts, callback)
-  local ok, err = pcall(vim.system, cmd, { text = true, cwd = opts.cwd, stdin = opts.stdin }, function(result)
+  local ok, process = pcall(vim.system, cmd, { text = true, cwd = opts.cwd, stdin = opts.stdin }, function(result)
     vim.schedule(function()
       if result.code ~= 0 then
         local stderr = vim.trim(result.stderr or "")
@@ -22,12 +23,13 @@ function M.run(cmd, opts, callback)
       callback(result.stdout, nil)
     end)
   end)
-  if not ok then
-    local msg = vim.fn.executable(cmd[1]) == 0 and opts.missing or tostring(err)
-    vim.schedule(function()
-      callback(nil, msg)
-    end)
+  if ok then
+    return process
   end
+  local msg = vim.fn.executable(cmd[1]) == 0 and opts.missing or tostring(process)
+  vim.schedule(function()
+    callback(nil, msg)
+  end)
 end
 
 return M
