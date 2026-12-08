@@ -26,6 +26,6 @@
 - [x] README にコマンド、キー操作、GitHub API の上限、Viewed の保存先、worktree と LSP の前提を記載し、lazy.nvim の遅延読み込み対象に `GitTraceReview` を追加した。
 - [x] `.gitignore` でリポジトリ直下の `nvim.log` を除外した。
 
-## 次回の TODO
+## 実環境での確認
 
-- [ ] 実際の GitHub リポジトリで一連の操作を通しで確認する。PR の選択、Description、`p` での差分表示、`<CR>` での実ファイル表示、`q` での終了を確認する。fork PR があれば、その head も開く。
+- [x] 実際の GitHub リポジトリで一連の操作を通しで確認した。確認項目は PR の選択、Description、`p` での差分表示、`<CR>` での実ファイル表示、`q` での終了。fork PR がある場合は、その head を開く操作も確認項目に含む。
